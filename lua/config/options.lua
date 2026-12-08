@@ -4,6 +4,10 @@
 
 -- Enable mouse in all modes (required for Ctrl+Click)
 vim.opt.mouse = "a"
+
+-- LazyVim's default root detection climbs to the nearest .git/LSP root, which is the whole monorepo.
+-- Use the directory nvim was started in instead, so explorer/pickers/grep stay scoped to it.
+vim.g.root_spec = { "cwd" }
 vim.opt.clipboard = "unnamedplus"
 vim.opt.showcmd = true
 vim.opt.showcmdloc = "statusline"
@@ -18,6 +22,8 @@ vim.opt.guicursor = "a:block"
 vim.opt.expandtab = true
 vim.opt.tabstop = 2
 vim.opt.shiftwidth = 2
+-- Go uses real tabs; hide the ">" markers LazyVim's `list` shows for them
+vim.opt.listchars:append({ tab = "  " })
 
 -- Keep the buffer clean: no error/warning markers (e.g. "cannot find module") and no inlay type hints by default.
 -- Re-enable inlay hints on demand with <leader>uh.

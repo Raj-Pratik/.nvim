@@ -1,29 +1,8 @@
-local search_options = {
-  case_sensitive = false,
-  whole_word = false,
-}
-
-local search_option_labels = {
-  case_sensitive = "Match case",
-  whole_word = "Whole word",
-}
-
-local function set_search_option(option, enabled)
-  search_options[option] = enabled
-  vim.notify(
-    string.format("%s %s", search_option_labels[option], enabled and "enabled" or "disabled"),
-    vim.log.levels.INFO,
-    { title = "Search" }
-  )
-end
-
-local function toggle_search_option(option)
-  set_search_option(option, not search_options[option])
-end
+local search = require("config.search")
 
 local function live_grep(cwd, query)
-  local case_sensitive = search_options.case_sensitive
-  local whole_word = search_options.whole_word
+  local case_sensitive = search.options.case_sensitive
+  local whole_word = search.options.whole_word
   local actions = require("telescope.actions")
   local action_state = require("telescope.actions.state")
 
@@ -36,17 +15,12 @@ local function live_grep(cwd, query)
       whole_word and "On" or "Off"
     ),
     additional_args = function()
-      local args = { "--hidden", "--glob=!.git", "--glob=!node_modules" }
-      table.insert(args, case_sensitive and "--case-sensitive" or "--ignore-case")
-      if whole_word then
-        table.insert(args, "--word-regexp")
-      end
-      return args
+      return vim.list_extend({ "--hidden", "--glob=!.git", "--glob=!node_modules" }, search.rg_args())
     end,
     attach_mappings = function(prompt_bufnr, map)
       local function toggle(option)
         local current_query = action_state.get_current_line()
-        toggle_search_option(option)
+        search.toggle(option)
         actions.close(prompt_bufnr)
         vim.schedule(function()
           live_grep(cwd, current_query)
@@ -66,6 +40,16 @@ local function live_grep(cwd, query)
   })
 end
 
+-- Repeat a picker move by the typed count so `5j` / `5k` work with the relative numbers
+local function counted(name)
+  return function(prompt_bufnr)
+    local move = require("telescope.actions")[name]
+    for _ = 1, vim.v.count1 do
+      move(prompt_bufnr)
+    end
+  end
+end
+
 return {
   {
     "nvim-telescope/telescope.nvim",
@@ -81,14 +65,14 @@ return {
       {
         "<leader>/c",
         function()
-          toggle_search_option("case_sensitive")
+          search.toggle("case_sensitive")
         end,
         desc = "Toggle Search Match Case",
       },
       {
         "<leader>/w",
         function()
-          toggle_search_option("whole_word")
+          search.toggle("whole_word")
         end,
         desc = "Toggle Search Whole Word",
       },
@@ -110,13 +94,46 @@ return {
       -- Cmd+P → find files (like VS Code)
       { "<D-p>", LazyVim.pick("files"), desc = "Find Files (Cmd+P)", mode = { "n", "i", "x" } },
       { "<leader>fc", "<cmd>Telescope current_buffer_fuzzy_find<cr>", desc = "Find in Current File" },
-      { "<leader>fg", LazyVim.pick("live_grep"), desc = "Search Project Text" },
+      {
+        "<leader>fg",
+        function()
+          live_grep(LazyVim.root() or vim.uv.cwd(), "")
+        end,
+        desc = "Search Project Text",
+      },
+      {
+        "<leader>sw",
+        function()
+          require("telescope.builtin").grep_string({ word_match = search.options.whole_word and "-w" or nil })
+        end,
+        desc = "Word Under Cursor",
+      },
       -- VS Code terminal sends this for Cmd+P (see keybindings.json)
       { "<C-M-S-F11>", LazyVim.pick("files"), desc = "Find Files (Cmd+P)", mode = { "n", "i", "x" } },
       { "<D-S-p>", "<cmd>Telescope commands<cr>", desc = "Command Palette", mode = { "n", "i", "x" } },
     },
+    init = function()
+      -- Relative numbers in picker results so `5j` / `12k` + <CR> work in normal mode
+      vim.api.nvim_create_autocmd("FileType", {
+        pattern = "TelescopeResults",
+        callback = function(args)
+          local win = vim.fn.bufwinid(args.buf)
+          if win ~= -1 then
+            vim.wo[win].number = true
+            vim.wo[win].relativenumber = true
+          end
+        end,
+      })
+    end,
     opts = {
       defaults = {
+        disable_devicons = false, -- file icons in every Telescope picker
+        mappings = {
+          n = {
+            j = counted("move_selection_next"),
+            k = counted("move_selection_previous"),
+          },
+        },
         -- fd respects .gitignore so node_modules is skipped automatically.
         -- These are a fallback for anything not in .gitignore.
         file_ignore_patterns = {
@@ -134,7 +151,9 @@ return {
           additional_args = { "--hidden", "--glob=!.git", "--glob=!node_modules" },
         },
         grep_string = {
-          additional_args = { "--hidden", "--glob=!.git", "--glob=!node_modules" },
+          additional_args = function()
+            return vim.list_extend({ "--hidden", "--glob=!.git", "--glob=!node_modules" }, search.rg_args())
+          end,
         },
       },
     },

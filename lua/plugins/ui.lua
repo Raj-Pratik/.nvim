@@ -5,24 +5,20 @@ return {
     opts = function(_, opts)
       opts.options = vim.tbl_deep_extend("force", opts.options or {}, {
         always_show_bufferline = true,
+        show_buffer_icons = true,
+        color_icons = true,
         show_buffer_close_icons = true,
         show_close_icon = true,
         buffer_close_icon = "×",
         close_icon = "×",
         separator_style = "thin",
-        diagnostics = "nvim_lsp",
+        diagnostics = false,
         close_command = function(bufnr)
           Snacks.bufdelete(bufnr)
         end,
         right_mouse_command = function(bufnr)
           Snacks.bufdelete(bufnr)
         end,
-      })
-      opts.highlights = vim.tbl_deep_extend("force", opts.highlights or {}, {
-        close_button = { fg = "#56d6c8", bg = "NONE", bold = true },
-        close_button_visible = { fg = "#56d6c8", bg = "NONE", bold = true },
-        close_button_selected = { fg = "#56d6c8", bg = "NONE", bold = true },
-        buffer_selected = { fg = "#e4f2f4", bg = "#18313b", bold = true },
       })
       return opts
     end,
@@ -36,228 +32,72 @@ return {
     },
   },
 
-  -- lualine — retain LazyVim's statusline and add useful workspace context
+  -- lualine — minimal statusline: mode, branch, file, macro recording, position
   {
     "nvim-lualine/lualine.nvim",
     opts = function(_, opts)
-      opts.options = opts.options or {}
-      opts.options.globalstatus = true
-      opts.sections = opts.sections or {}
-      opts.sections.lualine_c = opts.sections.lualine_c or {}
-      table.insert(opts.sections.lualine_x, {
-        function()
-          local ok, autosave = pcall(require, "auto-save")
-          if not ok then
-            return "AUTO SAVE ?"
-          end
-          return autosave.enabled() and "AUTO SAVE ON" or "AUTO SAVE OFF"
-        end,
-        color = function()
-          local ok, autosave = pcall(require, "auto-save")
-          if not ok then
-            return { fg = "#8294aa" }
-          end
-          return autosave.enabled() and { fg = "#a4d66d", gui = "bold" }
-            or { fg = "#ff6b6b", gui = "bold" }
-        end,
+      opts.options = vim.tbl_deep_extend("force", opts.options or {}, {
+        globalstatus = true,
+        component_separators = "",
+        section_separators = "",
+        refresh = { statusline = 1000 }, -- keep the clock ticking
       })
-      vim.api.nvim_create_autocmd("User", {
-        pattern = { "AutoSaveEnable", "AutoSaveDisable" },
-        callback = function()
-          local ok, lualine = pcall(require, "lualine")
-          if ok then
-            lualine.refresh()
-          end
-        end,
-      })
-      table.insert(opts.sections.lualine_c, {
-        function()
-          local ok, navic = pcall(require, "nvim-navic")
-          if ok and navic.is_available() then
-            return navic.get_location()
-          end
-          return ""
-        end,
-        cond = function()
-          local ok, navic = pcall(require, "nvim-navic")
-          return ok and navic.is_available()
-        end,
-      })
-      opts.sections.lualine_x = opts.sections.lualine_x or {}
-      table.insert(opts.sections.lualine_x, {
-        function()
-          local names = {}
-          for _, client in ipairs(vim.lsp.get_clients({ bufnr = 0 })) do
-            table.insert(names, client.name)
-          end
-          return #names > 0 and "LSP " .. table.concat(names, ",") or ""
-        end,
-        cond = function()
-          return #vim.lsp.get_clients({ bufnr = 0 }) > 0
-        end,
-      })
-      table.insert(opts.sections.lualine_x, {
-        function()
-          local recording = vim.fn.reg_recording()
-          return recording ~= "" and "REC @" .. recording or ""
-        end,
-        cond = function()
-          return vim.fn.reg_recording() ~= ""
-        end,
-      })
-      table.insert(opts.sections.lualine_x, function()
-        return os.date("%a %b %d")
-      end)
-      table.insert(opts.sections.lualine_x, {
-        function()
-          local command = vim.fn.histget("cmd", -1)
-          if command == "" then
-            return ""
-          end
-          command = command:gsub("[%c]", " ")
-          return "CMD " .. vim.fn.strcharpart(command, 0, 28)
-        end,
-        cond = function()
-          return vim.fn.histget("cmd", -1) ~= ""
-        end,
-      })
+      opts.sections = {
+        lualine_a = { "mode" },
+        lualine_b = { "branch" },
+        lualine_c = { LazyVim.lualine.pretty_path() },
+        lualine_x = {
+          {
+            function()
+              return "REC @" .. vim.fn.reg_recording()
+            end,
+            cond = function()
+              return vim.fn.reg_recording() ~= ""
+            end,
+          },
+        },
+        lualine_y = {
+          function()
+            return require("config.search").statusline()
+          end,
+          function()
+            return os.date("%a %d %b  %H:%M")
+          end,
+        },
+        lualine_z = { "location" },
+      }
       return opts
     end,
   },
 
   -- ─────────────────────────────────────────────────────────────────────────
-  -- Catppuccin remains available as an alternate colorscheme.
+  -- Themes: Dracula (dark, matches VS Code) and GitHub Light (plain light).
+  -- Switch with <leader>uD (dark) / <leader>uL (light).
   -- ─────────────────────────────────────────────────────────────────────────
   {
-    "catppuccin/nvim",
-    name = "catppuccin",
-    lazy = true,
-    opts = {
-      flavour = "mocha", -- latte | frappe | macchiato | mocha
-      background = { light = "latte", dark = "mocha" },
-      transparent_background = false,
-      term_colors = true,
-      color_overrides = {
-        latte = { blue = "#126a9f", green = "#39734d", teal = "#087f87" },
-      },
-      dim_inactive = { enabled = true, shade = "dark", percentage = 0.12 },
-      styles = {
-        comments = { "italic" },
-        conditionals = { "italic" },
-        keywords = { "italic" },
-        functions = { "bold" },
-        types = { "bold" },
-      },
-      custom_highlights = function(c)
-        return {
-          CursorLineNr = { fg = c.lavender, style = { "bold" } },
-          FloatBorder = { fg = c.blue, bg = c.mantle },
-          NormalFloat = { bg = c.mantle },
-          TelescopeBorder = { fg = c.blue, bg = c.mantle },
-          TelescopeSelection = { bg = c.surface0, style = { "bold" } },
-          WinSeparator = { fg = c.surface1 },
-          LspInlayHint = { fg = c.overlay0, bg = c.base, style = { "italic" } },
-          TreesitterContextBottom = { sp = c.surface1, style = { "underline" } },
-        }
-      end,
-      integrations = {
-        aerial = true,
-        barbecue = { dim_dirname = true, bold_basename = true },
-        blink_cmp = true,
-        cmp = true,
-        diffview = true,
-        flash = true,
-        gitsigns = true,
-        grug_far = true,
-        harpoon = true,
-        illuminate = { enabled = true, lsp = true },
-        indent_blankline = { enabled = true },
-        lsp_trouble = true,
-        mason = true,
-        mini = { enabled = true },
-        native_lsp = {
-          enabled = true,
-          underlines = {
-            errors = { "undercurl" },
-            hints = { "undercurl" },
-            warnings = { "undercurl" },
-            information = { "undercurl" },
-          },
-        },
-        navic = { enabled = true, custom_bg = "NONE" },
-        neotree = true,
-        noice = true,
-        notify = true,
-        nvimtree = false,
-        octo = true,
-        snacks = { enabled = true },
-        telescope = { enabled = true },
-        treesitter = true,
-        treesitter_context = true,
-        which_key = true,
-        neotest = true,
-        dap = true,
-        dap_ui = true,
-      },
-    },
-  },
-
-  -- Alternate themes; preview/switch live with <leader>uC
-  { "folke/tokyonight.nvim", lazy = true, opts = { style = "night" } },
-  { "rebelot/kanagawa.nvim", lazy = true },
-  { "rose-pine/neovim", name = "rose-pine", lazy = true },
-  {
-    "olimorris/onedarkpro.nvim",
+    "Mofiqul/dracula.nvim",
+    name = "dracula",
     lazy = false,
     priority = 1000,
     opts = {
-      options = {
-        cursorline = true,
-        transparency = true,
-        lualine_transparency = true,
-        terminal_colors = true,
-        highlight_inactive_windows = true,
-      },
-      colors = {
-        onedark = {
-          bg = "#10161d",
-          blue = "#65b9ff",
-          cyan = "#56d6c8",
-          green = "#a4d66d",
-        },
-        onelight = {
-          bg = "#f3f7f8",
-          blue = "#126a9f",
-          cyan = "#087f87",
-          green = "#39734d",
-        },
-      },
-      highlights = {
-        Normal = { fg = "#eaf0f6" },
-        NormalNC = { fg = "#cfdae6" },
-        Comment = { fg = "#a9bbd1", italic = true },
-        ["@comment"] = { fg = "#a9bbd1", italic = true },
-        Cursor = { fg = "#10161d", bg = "#50fa7b", bold = true },
-        lCursor = { fg = "#10161d", bg = "#50fa7b", bold = true },
-        TermCursor = { fg = "#10161d", bg = "#50fa7b", bold = true },
-        CursorLineNr = { fg = "#8be9fd", bold = true },
-        LineNr = { fg = "#8294aa" },
-        NormalFloat = { bg = "NONE" },
-        FloatBorder = { fg = "#56d6c8", bg = "NONE" },
-        Pmenu = { fg = "#dce7ed", bg = "#15212b" },
-        PmenuSel = { fg = "#10161d", bg = "#65b9ff", bold = true },
-        Visual = { bg = "#214253" },
-        CursorLine = { bg = "#141f29" },
-      },
-      styles = {
-        comments = "italic",
-        keywords = "italic",
-        functions = "bold",
-        types = "bold",
-      },
+      italic_comment = false,
+      show_end_of_buffer = false,
+      -- Yellow folders, and the comment / Python docstring colours from your VS Code settings
+      overrides = function(c)
+        return {
+          Directory = { fg = c.yellow },
+          Comment = { fg = "#00fffb" },
+          ["@comment"] = { fg = "#00fffb" },
+          ["@comment.documentation"] = { fg = "#00fffb" },
+          ["@string.documentation"] = { fg = "#93ffd8" },
+        }
+      end,
     },
   },
   { "projekt0n/github-nvim-theme", name = "github-theme", lazy = true },
+  -- Drop the themes LazyVim ships by default
+  { "folke/tokyonight.nvim", enabled = false },
+  { "catppuccin/nvim", name = "catppuccin", enabled = false },
 
   -- Snacks dashboard header
   {
@@ -302,12 +142,43 @@ return {
       })
     end,
     opts = {
+      indent = { enabled = false }, -- replaced by the rainbow indent guides (indent-blankline) below
       picker = {
+        icons = { files = { enabled = true } }, -- file/folder icons in every snacks picker and the explorer
+        actions = {
+          -- Label every visible row with Flash; the chosen row is selected and opened
+          flash_open = function(picker)
+            require("flash").jump({
+              pattern = "^",
+              label = { after = { 0, 0 } },
+              search = {
+                mode = "search",
+                exclude = {
+                  function(win)
+                    return vim.bo[vim.api.nvim_win_get_buf(win)].filetype ~= "snacks_picker_list"
+                  end,
+                },
+              },
+              action = function(match)
+                local idx = picker.list:row2idx(match.pos[1])
+                picker.list:_move(idx, true, true)
+                picker:action("confirm")
+              end,
+            })
+          end,
+        },
         sources = {
           explorer = {
             hidden = true,
             ignored = true,
             exclude = { "**/.git" },
+            win = {
+              list = {
+                keys = { ["<leader>j"] = "flash_open" },
+                -- Relative numbers so `5j` / `12k` work in the tree
+                wo = { number = true, relativenumber = true },
+              },
+            },
           },
         },
       },
@@ -331,19 +202,43 @@ return {
     "petertriho/nvim-scrollbar",
     event = { "BufReadPost", "BufNewFile" },
     opts = {
-      handle = { blend = 25 },
-      excluded_filetypes = { "neo-tree", "snacks_dashboard", "toggleterm", "lazy", "mason", "noice", "aerial" },
-      handlers = { gitsigns = true, search = false },
+      scrollbar = { thumb = { blend = 25 } },
+      exclude = {
+        filetypes = {
+          ["neo-tree"] = true,
+          snacks_dashboard = true,
+          toggleterm = true,
+          lazy = true,
+          mason = true,
+          noice = true,
+          aerial = true,
+        },
+      },
+      providers = { gitsigns = true, search = false, diagnostic = false },
     },
   },
 
-  -- Tell LazyVim to use catppuccin
+  -- Tell LazyVim which colorscheme to use
   {
     "LazyVim/LazyVim",
-    opts = { colorscheme = "onedark" },
+    opts = { colorscheme = "dracula" },
     keys = {
-      { "<leader>uD", "<cmd>colorscheme onedark<cr>", desc = "Dark Transparent Theme" },
-      { "<leader>uL", "<cmd>colorscheme catppuccin-latte<cr>", desc = "Light Theme" },
+      {
+        "<leader>uD",
+        function()
+          vim.o.background = "dark"
+          vim.cmd.colorscheme("dracula")
+        end,
+        desc = "Dark Theme (Dracula)",
+      },
+      {
+        "<leader>uL",
+        function()
+          vim.o.background = "light"
+          vim.cmd.colorscheme("github_light_default")
+        end,
+        desc = "Light Theme (GitHub Light)",
+      },
     },
   },
 
@@ -514,6 +409,78 @@ return {
         open   = { enable = false },
         close  = { enable = false },
       }
+    end,
+  },
+
+  -- ─────────────────────────────────────────────────────────────────────────
+  -- indent-rainbow — alternating tinted indent levels, like the VS Code extension
+  -- ─────────────────────────────────────────────────────────────────────────
+  {
+    "lukas-reineke/indent-blankline.nvim",
+    main = "ibl",
+    event = { "BufReadPost", "BufNewFile" },
+    opts = function()
+      local groups = { "IndentRainbow1", "IndentRainbow2", "IndentRainbow3", "IndentRainbow4" }
+      -- Same tints as indent-rainbow's defaults (yellow, green, pink, cyan)
+      local tints = { { 255, 255, 64 }, { 127, 255, 127 }, { 255, 127, 255 }, { 79, 236, 236 } }
+      require("ibl.hooks").register(require("ibl.hooks").type.HIGHLIGHT_SETUP, function()
+        local normal = vim.api.nvim_get_hl(0, { name = "Normal", link = false })
+        local bg = normal.bg or (vim.o.background == "light" and 0xffffff or 0x282a36)
+        local alpha = vim.o.background == "light" and 0.14 or 0.09
+        local function mix(base, tint)
+          return math.floor(base * (1 - alpha) + tint * alpha + 0.5)
+        end
+        local r, g, b = math.floor(bg / 65536) % 256, math.floor(bg / 256) % 256, bg % 256
+        for i, group in ipairs(groups) do
+          local t = tints[i]
+          vim.api.nvim_set_hl(0, group, { bg = string.format("#%02x%02x%02x", mix(r, t[1]), mix(g, t[2]), mix(b, t[3])) })
+        end
+      end)
+      return {
+        indent = { char = "", highlight = groups },
+        whitespace = { highlight = groups, remove_blankline_trail = false },
+        scope = { enabled = false },
+      }
+    end,
+  },
+
+  -- File icons: nvim-web-devicons with each language's own colour (closest a terminal gets to the
+  -- VS Code icon theme, which uses images). mini.icons is disabled so every plugin uses devicons.
+  { "nvim-mini/mini.icons", enabled = false },
+  {
+    "nvim-tree/nvim-web-devicons",
+    lazy = true,
+    opts = { color_icons = true, default = true },
+    config = function(_, opts)
+      local devicons = require("nvim-web-devicons")
+      devicons.setup(opts)
+
+      -- Give test files (foo.test.ts, foo_test.go, test_foo.py, ...) their own green flask icon
+      local function set_test_hl()
+        local fg = vim.o.background == "light" and "#1a7f37" or "#50fa7b"
+        vim.api.nvim_set_hl(0, "DevIconTestFile", { fg = fg })
+      end
+      set_test_hl()
+      vim.api.nvim_create_autocmd("ColorScheme", { callback = set_test_hl })
+
+      local function is_test(name)
+        name = name:lower()
+        return name:find("%.test%.[%w]+$") ~= nil
+          or name:find("%.spec%.[%w]+$") ~= nil
+          or name:find("_test%.[%w]+$") ~= nil
+          or name:find("_spec%.[%w]+$") ~= nil
+          or name:find("^test_.+%.py$") ~= nil
+          or name:find("^conftest%.py$") ~= nil
+          or name:find("tests?%.cs$") ~= nil
+      end
+
+      local get_icon = devicons.get_icon
+      devicons.get_icon = function(name, ext, o)
+        if type(name) == "string" and is_test(name) then
+          return "󰙨", "DevIconTestFile"
+        end
+        return get_icon(name, ext, o)
+      end
     end,
   },
 }

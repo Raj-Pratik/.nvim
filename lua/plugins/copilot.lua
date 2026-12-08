@@ -175,6 +175,24 @@ return {
     enabled = not vim.g.vscode,
     cmd = "Copilot",
     event = "InsertEnter",
+    init = function()
+      -- Ghost text in a dim, VS Code-like grey (adapts to the theme's comment colour)
+      vim.api.nvim_create_autocmd("ColorScheme", {
+        callback = function()
+          vim.api.nvim_set_hl(0, "CopilotSuggestion", { fg = "#6272a4", italic = true })
+        end,
+      })
+      vim.api.nvim_set_hl(0, "CopilotSuggestion", { fg = "#6272a4", italic = true })
+      -- Hide the ghost text while the completion menu is open so the two never overlap
+      vim.api.nvim_create_autocmd("User", {
+        pattern = "BlinkCmpMenuOpen",
+        callback = function() vim.b.copilot_suggestion_hidden = true end,
+      })
+      vim.api.nvim_create_autocmd("User", {
+        pattern = "BlinkCmpMenuClose",
+        callback = function() vim.b.copilot_suggestion_hidden = false end,
+      })
+    end,
     opts = {
       server = { type = "binary" },
       suggestion = {
@@ -323,17 +341,25 @@ return {
         desc = "Inline Ask Copilot",
       },
     },
+    config = function(_, opts)
+      local chat = require("CopilotChat")
+      chat.setup(opts)
+      -- Skill names contain hyphens, which are invalid in :CopilotChat<Name> commands and made setup abort
+      -- (leaving Enter unmapped). Add them after setup so they are only usable as /skill-name in chat.
+      load_skill_prompts(chat.config.prompts)
+    end,
     opts = {
       model = "gpt-5-mini",
       instruction_files = { ".github/copilot-instructions.md", "copilot-instructions.md", "AGENTS.md" },
-      prompts = load_skill_prompts(),
       tools = vim.deepcopy(chat_modes[default_mode].tools),
       trusted_tools = vim.deepcopy(chat_modes[default_mode].trusted_tools),
       window = {
-        layout = "vertical",  -- side panel like VS Code
-        width = 0.42,
+        layout = "vertical",  -- right-hand sidebar like VS Code's chat panel
+        width = 0.4,
         title = "Copilot Chat",
       },
+      headers = { user = "  You", assistant = "  Copilot", tool = "  Tool" },
+      separator = "━━━━",
       show_help = true,
       auto_follow_cursor = true,
       auto_fold = true,

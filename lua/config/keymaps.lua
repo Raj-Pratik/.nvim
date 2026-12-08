@@ -65,3 +65,6 @@ vim.keymap.set("i", "<C-LeftMouse>", function()
   vim.api.nvim_input("<LeftMouse><Esc>")
   vim.schedule(vim.lsp.buf.definition)
 end, { desc = "Ctrl+Click: Go to Definition" })
+
+-- LazyVim's indent-guide toggle drives Snacks indent, which is disabled here
+pcall(vim.keymap.del, "n", "<leader>ug")

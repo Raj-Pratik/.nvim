@@ -13,16 +13,26 @@ return {
     opts = {
       enabled = false,
       render_modes = { "n", "c" },    -- render in normal mode and command mode
+      -- VS Code preview look: plain headings, rules under h1/h2, tinted code blocks
       heading = {
         enabled = true,
-        icons = { "󰲡 ", "󰲣 ", "󰲥 ", "󰲧 ", "󰲩 ", "󰲫 " },
+        icons = {},
+        sign = false,
         width = "full",
+        border = { true, true, false, false, false, false },
+        border_virtual = true,
+        above = "─",
+        below = "─",
       },
       code = {
         enabled = true,
-        sign = true,
-        style = "full",               -- full block background for code fences
+        sign = false,
+        style = "full",
         border = "thin",
+        left_pad = 1,
+        right_pad = 1,
+        width = "block",
+        language_icon = false,
       },
       bullet = {
         enabled = true,
@@ -59,7 +69,7 @@ return {
     init = function()
       vim.g.mkdp_auto_close = 1        -- close browser tab when buffer is closed
       vim.g.mkdp_combine_preview = 1   -- reuse tab instead of opening new ones
-      vim.g.mkdp_theme = "dark"
+      vim.g.mkdp_theme = vim.o.background == "light" and "light" or "dark"
     end,
   },
 

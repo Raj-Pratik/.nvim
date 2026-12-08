@@ -86,13 +86,15 @@ there before trying to run queries.
 | Project text search | `Space f g` or `Space //` |
 | Search word under cursor | `Space s w` |
 | File explorer | `Space e` |
+| Jump to any row in the explorer and open it (inside the explorer) | `Space j`, then press the label shown on that row |
+| Move several rows in the explorer | Use the relative numbers: `5j` / `12k`, then `Enter` or `l` |
 | Undo / redo | `u` / `Ctrl-r` |
 | Save | `Space w` |
 | Delete to line start | `Cmd-Backspace` |
 | Toggle word wrap | `Space u w` |
 | Scroll horizontally | `Space z h` / `Space z l` (10 columns) |
 | Toggle auto-save | `Space u a` |
-| Check auto-save, date, last Ex command, or pending keys | Statusline at the bottom |
+| Check mode, Git branch, file, macro recording, date and time, cursor position (line:column) | Statusline at the bottom (kept minimal) |
 | Markdown in-buffer / browser preview | `Space m p` / `Space m b` |
 | Quit | `Space q` |
 
@@ -103,7 +105,7 @@ instead of `[No Name]`. It also appears when you return to an empty buffer.
 
 Use `Cmd-P` to open a file by name, or `Space Space` if the terminal does not pass Cmd keys to Neovim. Use `Space f c` to find text in the current file and `Space f g` or `Space / /` to search across the project. Type a few words to narrow results; press `Enter` to open a result and `Esc` to close the picker. Press `Space f` and pause to see these search actions in the WhichKey popup.
 
-Search starts at the project root and respects `.gitignore`. `Space /` opens the search-options prefix: press `c` to toggle match case, `w` to toggle whole-word matching, or `/` to start project grep. In either grep picker, `Alt+C` and `Alt+W` toggle those options too. Settings are shared by both search scopes for the current Neovim session and stay active until toggled again. Notifications confirm each change. `Space s w` searches for the word under the cursor. To search only the current directory, use `Space s G`.
+Search starts at the project root and respects `.gitignore`. `Space /` opens the search-options prefix: press `c` to toggle match case, `w` to toggle whole-word matching, or `/` to start project grep. In either grep picker, `Alt+C` and `Alt+W` toggle those options too. Settings are shared by both search scopes for the current Neovim session and stay active until toggled again. Both start off. The bottom bar shows the state as `Aa:on/off  W:on/off` (match case / whole word). `Space s w` (word under cursor) and `Space f g` honour the same options. Notifications confirm each change. `Space s w` searches for the word under the cursor. To search only the current directory, use `Space s G`.
 
 ## Debug in Neovim
 
@@ -148,6 +150,8 @@ and pause to see the debugger actions in WhichKey.
 | Back / forward | `Cmd-J` / `Cmd-K` or `Space n b` / `Space n f` |
 | Symbol outline | `Space c s` |
 | Diagnostics list / current buffer diagnostics | `Space X x` / `Space X X` |
+| Show / hide error and warning markers (off by default) | `Space u d` |
+| Show / hide inline type hints (off by default) | `Space u h` |
 
 When a language server is attached, `gr` finds references to a symbol; project text search is a fallback when no language server is available. Check attached servers with `:LspInfo`.
 
@@ -172,7 +176,7 @@ When a language server is attached, `gr` finds references to a symbol; project t
 | Close window | `Space w c` |
 | Keep only current window | `Space w o` |
 
-The teal `×` on a file tab closes that file. `Space b d` lets you choose a file to close; `Space b D` and `Space x` close the current file. The `Space b` buffer picker opens in normal mode so you can navigate with `j`/`k` and press `Enter` to switch. These close file buffers, not split windows. Use `Space w c` to close a split. One Dark Pro is the default transparent dark theme; `Space u D` reapplies it and `Space u L` switches to Catppuccin Latte.
+The `×` on a file tab closes that file. `Space b d` lets you choose a file to close; `Space b D` and `Space x` close the current file. The `Space b` buffer picker opens in normal mode with relative line numbers, so you can type e.g. `3j` or `5k` and press `Enter` to switch. These close file buffers, not split windows. Use `Space w c` to close a split.
 
 In Telescope, press `Tab` to select several files, then `Ctrl-Q` to send them to
 quickfix. Use `:copen` to inspect the list and `:cfdo edit` to open the selected
@@ -228,7 +232,12 @@ native VS Code Copilot Chat. Standalone Neovim uses CopilotChat.nvim instead.
 | Review selection | `Space a r` |
 | Ask inline | `Space a i` |
 
-Run `:Copilot auth` once, then `:Copilot status` to check the connection.
+Run `:Copilot auth` once: it copies a code to your clipboard and shows a
+github.com/login/device popup; paste the code there and approve. Then run
+`:Copilot status` to confirm. Until you sign in there are no inline suggestions
+and the chat won't answer. Inline suggestions appear as dim ghost text while you
+type (hidden while the completion menu is open). `Space a c` opens the chat as a
+right-hand sidebar (40% width) with the current mode and model in its title bar.
 
 New chats start in Autopilot: workspace reads, searches, edits, and shell
 commands run without per-call approval; URL fetches still require approval. Ask
@@ -307,27 +316,37 @@ Open a file in a supported project to activate its language tools. Blink shows
 completion suggestions and documentation as you type; press `Ctrl-Space` to
 open suggestions manually. TypeScript inlay hints show parameter, property,
 return, and variable types. Use `Space c M` to add missing imports and `Space c o`
-to organize imports. For Markdown, `Space m p` renders headings, code, and tables
-inside the buffer; `Space m b` opens a live browser preview. `Space c a` opens
+to organize imports. For Markdown, files open as plain text; `Space m p` toggles a VS Code–style
+rendered view (headings, code blocks, tables) inside the buffer; `Space m b` opens a live browser preview. `Space c a` opens
 code actions, `Space c R` renames a symbol, and `Space c f` formats when a
 formatter is available. `:Mason` shows installed tools; `:LspInfo` shows active
 language servers. Diagnostics appear inline and in `Space X x`.
 
 ## Appearance and shortcuts
 
-One Dark Pro is the default, with transparent background, brighter foreground
-and comments, and a vivid green block cursor in both normal and insert mode.
-Use `Space u D` to reapply the dark theme or `Space u L` for Catppuccin Latte.
-`Space u C` opens the theme picker (Tokyo Night, Kanagawa, Rose Pine, GitHub,
-and other installed themes). To change the startup theme, edit `colorscheme` in
-`lua/plugins/ui.lua`.
+Dracula is the dark theme (same as VS Code) and GitHub Light is the plain light
+theme. Switch with `Space u D` (Dracula) or `Space u L` (GitHub Light). To change
+the startup theme, edit `colorscheme` in `lua/plugins/ui.lua`.
 
-### Cmd keys in VS Code
+Comments use your VS Code comment colour (`#00fffb`) and Python docstrings use
+`#93ffd8`; edit `overrides` for Dracula in `lua/plugins/ui.lua` to change them.
+
+Indent levels are tinted in alternating colours (like the VS Code indent-rainbow
+extension). File and folder icons are shown everywhere: neo-tree, the snacks explorer and pickers, Telescope, bufferline, the Harpoon menu (`Space h h`) and path completion. They use each language's own colour (nvim-web-devicons), folders are yellow, and test files (`*.test.*`, `*.spec.*`, `*_test.go`, `test_*.py`) get a green flask icon. File pickers
+(`Space Space`, `Space b`, `Space f g`) show relative line numbers in the results:
+press `Esc` for normal mode, type a count with `j` / `k` (for example `4j`), then
+`Enter`.
+
+### Cmd keys in VS Code and Ghostty
 
 When the VS Code terminal has focus, `Cmd+J`, `Cmd+K`, `Cmd+P`,
 `Cmd+Shift+F`, and `Cmd+Backspace` are forwarded to Neovim (works inside tmux
-too). `Cmd+Backspace` deletes to the start of the current line. In a plain shell
-these keys do nothing useful. Click the editor area to use VS Code's own bindings. If the mappings do not work in the terminal, use `Space n b` / `Space n f` for back / forward, `Space Space` to find a file, and `Space / /` to search text.
+too). `Cmd+Backspace` deletes to the start of the current line. macOS Terminal never sends Cmd keys to programs, so run Neovim in **Ghostty**
+instead: its config (`~/Library/Application Support/com.mitchellh.ghostty/config.ghostty`)
+sends the same sequences as the VS Code terminal, so `Cmd+J` / `Cmd+K` / `Cmd+P` /
+`Cmd+Shift+F` / `Cmd+Backspace` work there. In macOS Terminal use the `Space`
+alternatives below, or `Ctrl-o` / `Tab` for native back / forward.
+In a plain shell these keys do nothing useful. Click the editor area to use VS Code's own bindings. If the mappings do not work in the terminal, use `Space n b` / `Space n f` for back / forward, `Space Space` to find a file, and `Space / /` to search text.
 
 ### If a shortcut is missing
 

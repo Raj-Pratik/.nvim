@@ -78,7 +78,8 @@ Neo-tree is the persistent filesystem view. It complements fuzzy search with a n
 
 - Dotfiles, ignored files, and Git-ignored files remain visible for full workspace inspection.
 - The current buffer is revealed automatically, and opened directories stay expanded.
-- A libuv watcher refreshes the tree when files change outside Neovim; Mini Icons supplies file glyphs.
+- A libuv watcher refreshes the tree when files change outside Neovim; nvim-web-devicons supplies file glyphs.
+- `Space e` opens the Snacks explorer sidebar, which shows relative line numbers (`5j`, `12k`) and a `Space j` Flash jump that labels every row and opens the one you pick.
 
 **Lua excerpt · filesystem behavior**
 

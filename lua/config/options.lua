@@ -18,3 +18,20 @@ vim.opt.guicursor = "a:block"
 vim.opt.expandtab = true
 vim.opt.tabstop = 2
 vim.opt.shiftwidth = 2
+
+-- Keep the buffer clean: no error/warning markers (e.g. "cannot find module") and no inlay type hints by default.
+-- Re-enable inlay hints on demand with <leader>uh.
+-- Diagnostics are dropped at the source so no plugin (tabs, file tree, scrollbar) can show them.
+vim.diagnostic.enable(false)
+vim.lsp.handlers["textDocument/publishDiagnostics"] = function() end
+vim.lsp.handlers["textDocument/diagnostic"] = function() end
+vim.api.nvim_create_autocmd("DiagnosticChanged", {
+  callback = function(args)
+    if #vim.diagnostic.get(args.buf) > 0 then
+      vim.diagnostic.reset(nil, args.buf)
+    end
+  end,
+})
+
+-- Silence the nvim-scrollbar v2 migration notice shown at startup
+vim.g.scrollbar_v2_notice = false

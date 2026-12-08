@@ -34,6 +34,7 @@ return {
   {
     "neovim/nvim-lspconfig",
     opts = {
+      inlay_hints = { enabled = false },
       servers = {
         ["*"] = {
           keys = {
@@ -113,6 +114,37 @@ return {
       opts.completion.documentation = vim.tbl_deep_extend("force", opts.completion.documentation or {}, {
         auto_show = true,
         auto_show_delay_ms = 150,
+      })
+      -- Path completion: show the real file/folder icon (via nvim-web-devicons) instead of a generic kind icon
+      local function path_icon(ctx)
+        if ctx.source_name ~= "Path" then
+          return nil
+        end
+        local ok, devicons = pcall(require, "nvim-web-devicons")
+        if not ok then
+          return nil
+        end
+        if ctx.kind == "Folder" then
+          return "󰉋", "Directory"
+        end
+        local icon, hl = devicons.get_icon(ctx.label, vim.fn.fnamemodify(ctx.label, ":e"), { default = true })
+        return icon, hl
+      end
+      opts.completion.menu = vim.tbl_deep_extend("force", opts.completion.menu or {}, {
+        draw = {
+          components = {
+            kind_icon = {
+              text = function(ctx)
+                local icon = path_icon(ctx)
+                return (icon or ctx.kind_icon) .. ctx.icon_gap
+              end,
+              highlight = function(ctx)
+                local _, hl = path_icon(ctx)
+                return { { group = hl or ctx.kind_hl, priority = 20000 } }
+              end,
+            },
+          },
+        },
       })
       opts.signature = vim.tbl_deep_extend("force", opts.signature or {}, {
         enabled = true,

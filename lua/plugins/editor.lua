@@ -9,6 +9,12 @@ return {
     },
   },
 
+  -- Keep native f/t/;/, motions (no grey Flash overlay); s/S Flash jumps remain
+  {
+    "folke/flash.nvim",
+    opts = { modes = { char = { enabled = false } } },
+  },
+
   -- Disable oil.nvim so LazyVim's default neo-tree sidebar is used instead
   { "stevearc/oil.nvim", enabled = false },
 
@@ -49,17 +55,17 @@ return {
           },
         },
       },
+      enable_diagnostics = false,
       default_component_configs = {
         indent = { with_expanders = true },
+        -- Always show file icons (nvim-web-devicons) and folder icons in every neo-tree source
         icon = {
-          provider = function(icon, node)
-            if node.type == "file" then
-              local glyph, highlight = require("mini.icons").get("file", node.name)
-              icon.text = glyph
-              icon.highlight = highlight
-            end
-            return icon
-          end,
+          folder_closed = "󰉋",
+          folder_open = "󰝰",
+          folder_empty = "󰉖",
+          folder_empty_open = "󰷏",
+          default = "󰈔",
+          highlight = "NeoTreeFileIcon",
         },
         git_status = {
           symbols = {
@@ -119,6 +125,32 @@ return {
         callback = add_current_file,
       })
       add_current_file()
+
+      -- Show file icons in the Harpoon menu (virtual text, so the paths stay editable plain text)
+      local ns = vim.api.nvim_create_namespace("HarpoonIcons")
+      local function draw_icons(buf)
+        vim.api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+        local devicons = require("nvim-web-devicons")
+        for i, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+          if line ~= "" then
+            local icon, hl = devicons.get_icon(vim.fn.fnamemodify(line, ":t"), vim.fn.fnamemodify(line, ":e"), { default = true })
+            vim.api.nvim_buf_set_extmark(buf, ns, i - 1, 0, { virt_text = { { icon .. " ", hl } }, virt_text_pos = "inline" })
+          end
+        end
+      end
+      vim.api.nvim_create_autocmd("FileType", {
+        group = group,
+        pattern = "harpoon",
+        callback = function(event)
+          draw_icons(event.buf)
+          vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, {
+            buffer = event.buf,
+            callback = function()
+              draw_icons(event.buf)
+            end,
+          })
+        end,
+      })
     end,
   },
 

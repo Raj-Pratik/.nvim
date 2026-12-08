@@ -75,4 +75,64 @@ return {
       require("toggleterm").setup(opts)
     end,
   },
+
+  -- superfile (spf) as the file explorer: Space E opens it in a floating window; picking a file opens it in Neovim
+  {
+    "folke/snacks.nvim",
+    keys = {
+      {
+        "<leader>E",
+        function()
+          if vim.fn.executable("spf") == 0 then
+            return vim.notify("superfile not found: brew install superfile", vim.log.levels.ERROR)
+          end
+          local chooser = vim.fn.tempname()
+          local dir = vim.fn.expand("%:p:h")
+          if vim.fn.isdirectory(dir) == 0 then
+            dir = vim.fn.getcwd()
+          end
+          local w, h = math.floor(vim.o.columns * 0.9), math.floor(vim.o.lines * 0.85)
+          local buf = vim.api.nvim_create_buf(false, true)
+          local win = vim.api.nvim_open_win(buf, true, {
+            relative = "editor",
+            width = w,
+            height = h,
+            col = math.floor((vim.o.columns - w) / 2),
+            row = math.floor((vim.o.lines - h) / 2),
+            style = "minimal",
+            border = "rounded",
+          })
+          vim.wo[win].winblend = 5
+          vim.fn.termopen({ "spf", "--chooser-file", chooser, dir }, {
+            on_exit = function()
+              if vim.api.nvim_win_is_valid(win) then
+                vim.api.nvim_win_close(win, true)
+              end
+              local f = io.open(chooser, "r")
+              if f then
+                local path = f:read("*l")
+                f:close()
+                os.remove(chooser)
+                if path and path ~= "" then
+                  -- Never load the file into a sidebar/special window (snacks explorer); use a normal editor window
+                  if vim.bo.buftype ~= "" or vim.bo.filetype == "snacks_picker_list" then
+                    for _, w2 in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+                      local b = vim.api.nvim_win_get_buf(w2)
+                      if vim.api.nvim_win_get_config(w2).relative == "" and vim.bo[b].buftype == "" then
+                        vim.api.nvim_set_current_win(w2)
+                        break
+                      end
+                    end
+                  end
+                  vim.cmd.edit(vim.fn.fnameescape(path))
+                end
+              end
+            end,
+          })
+          vim.cmd.startinsert()
+        end,
+        desc = "Explorer (superfile)",
+      },
+    },
+  },
 }

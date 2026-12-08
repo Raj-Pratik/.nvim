@@ -15,74 +15,11 @@ return {
     opts = { modes = { char = { enabled = false } } },
   },
 
-  -- Disable oil.nvim so LazyVim's default neo-tree sidebar is used instead
+  -- Disable oil.nvim (the Snacks explorer is the only sidebar)
   { "stevearc/oil.nvim", enabled = false },
 
-  -- ─────────────────────────────────────────────────────────────────────────
-  -- neo-tree — VS Code–style sidebar file explorer (LazyVim default)
-  -- <leader>e  open explorer focused on current file
-  -- <leader>E  open explorer at project root
-  -- ─────────────────────────────────────────────────────────────────────────
-  {
-    "nvim-neo-tree/neo-tree.nvim",
-    opts = {
-      filesystem = {
-        filtered_items = {
-          visible = true,        -- show filtered items by default
-          hide_dotfiles = false, -- show dotfiles (like .env)
-          hide_gitignored = false,
-          hide_ignored = false,
-          hide_by_name = {},
-          never_show = {},
-        },
-        follow_current_file = {
-          enabled = true,        -- auto-reveal current file in tree (like VS Code)
-          leave_dirs_open = true,
-        },
-        use_libuv_file_watcher = true, -- live-update tree on disk changes
-      },
-      window = {
-        width = 35,
-        mappings = {
-          ["<space>"] = "none", -- don't conflict with <leader>
-          ["Y"] = {
-            function(state)
-              local node = state.tree:get_node()
-              local path = node:get_id()
-              vim.fn.setreg("+", path, "c")
-            end,
-            desc = "Copy path to clipboard",
-          },
-        },
-      },
-      enable_diagnostics = false,
-      default_component_configs = {
-        indent = { with_expanders = true },
-        -- Always show file icons (nvim-web-devicons) and folder icons in every neo-tree source
-        icon = {
-          folder_closed = "󰉋",
-          folder_open = "󰝰",
-          folder_empty = "󰉖",
-          folder_empty_open = "󰷏",
-          default = "󰈔",
-          highlight = "NeoTreeFileIcon",
-        },
-        git_status = {
-          symbols = {
-            added     = "✚",
-            modified  = "",
-            deleted   = "✖",
-            renamed   = "󰁕",
-            untracked = "",
-            ignored   = "",
-            unstaged  = "󰄱",
-            staged    = "",
-            conflict  = "",
-          },
-        },
-      },
-    },
-  },
+  -- neo-tree is removed entirely: <leader>e is LazyVim's Snacks explorer; <leader>E is superfile (terminal.lua)
+  { "nvim-neo-tree/neo-tree.nvim", enabled = false },
 
   -- ─────────────────────────────────────────────────────────────────────────
   -- Harpoon 2 — automatically collect visited files for numbered access

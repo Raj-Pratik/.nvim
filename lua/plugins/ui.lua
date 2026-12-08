@@ -11,8 +11,29 @@ return {
         show_close_icon = true,
         buffer_close_icon = "×",
         close_icon = "×",
-        separator_style = "thin",
-        diagnostics = false,
+        separator_style = "slant",
+        indicator = { style = "icon", icon = "•" },
+        modified_icon = "●",
+        show_tab_indicators = true,
+        tab_size = 20,
+        max_name_length = 28,
+        name_formatter = function(buf)
+          return " " .. buf.name
+        end,
+        diagnostics = "nvim_lsp",
+        diagnostics_indicator = function(_, _, diag)
+          local out = {}
+          if diag.error and diag.error > 0 then
+            table.insert(out, " " .. diag.error)
+          end
+          if diag.warning and diag.warning > 0 then
+            table.insert(out, " " .. diag.warning)
+          end
+          return table.concat(out, " ")
+        end,
+        offsets = {
+          { filetype = "snacks_layout_box", text = "  Explorer", text_align = "left", separator = true },
+        },
         close_command = function(bufnr)
           Snacks.bufdelete(bufnr)
         end,
@@ -20,6 +41,46 @@ return {
           Snacks.bufdelete(bufnr)
         end,
       })
+      -- Dracula-coloured tabs: purple active tab, dark inactive tabs, pink accents
+      local bar, tab, sel = "#191a21", "#282a36", "#bd93f9"
+      local function hl(fg, bg, extra)
+        return vim.tbl_extend("force", { fg = fg, bg = bg }, extra or {})
+      end
+      opts.highlights = {
+        fill = hl(nil, bar),
+        background = hl("#8b93b8", tab),
+        tab = hl("#8b93b8", tab),
+        tab_selected = hl("#f8f8f2", tab, { bold = true }),
+        tab_separator = hl(bar, tab),
+        tab_separator_selected = hl(bar, tab),
+        buffer_visible = hl("#a9b0d6", tab),
+        buffer_selected = hl("#f8f8f2", tab, { bold = true, italic = false }),
+        numbers = hl("#8b93b8", tab),
+        numbers_selected = hl("#f8f8f2", tab, { bold = true }),
+        close_button = hl("#6272a4", tab),
+        close_button_visible = hl("#6272a4", tab),
+        close_button_selected = hl("#ff5555", tab),
+        modified = hl("#ffb86c", tab),
+        modified_visible = hl("#ffb86c", tab),
+        modified_selected = hl("#ff79c6", tab),
+        duplicate = hl("#6272a4", tab),
+        duplicate_visible = hl("#6272a4", tab),
+        duplicate_selected = hl("#6272a4", tab),
+        separator = hl(bar, tab),
+        separator_visible = hl(bar, tab),
+        separator_selected = hl(bar, tab),
+        indicator_visible = hl(tab, tab),
+        indicator_selected = hl(sel, tab),
+        error = hl("#ff5555", tab),
+        error_selected = hl("#ff5555", tab, { bold = true }),
+        warning = hl("#ffb86c", tab),
+        warning_selected = hl("#ffb86c", tab, { bold = true }),
+        error_diagnostic = hl("#ff5555", tab),
+        error_diagnostic_selected = hl("#ff5555", tab),
+        warning_diagnostic = hl("#ffb86c", tab),
+        warning_diagnostic_selected = hl("#ffb86c", tab),
+        offset_separator = hl(bar, bar),
+      }
       return opts
     end,
     keys = {
@@ -39,13 +100,17 @@ return {
       opts.options = vim.tbl_deep_extend("force", opts.options or {}, {
         globalstatus = true,
         component_separators = "",
-        section_separators = "",
+        section_separators = { left = "", right = "" },
+        theme = "auto",
         refresh = { statusline = 1000 }, -- keep the clock ticking
       })
       opts.sections = {
-        lualine_a = { "mode" },
-        lualine_b = { "branch" },
-        lualine_c = { LazyVim.lualine.pretty_path() },
+        lualine_a = { { "mode", separator = { left = "" }, right_padding = 2 } },
+        lualine_b = { { "branch", icon = "" }, { "diff", symbols = { added = " ", modified = " ", removed = " " } } },
+        lualine_c = {
+          LazyVim.lualine.pretty_path(),
+          { "diagnostics", symbols = { error = " ", warn = " ", info = " ", hint = "󰌵 " } },
+        },
         lualine_x = {
           {
             function()
@@ -54,7 +119,18 @@ return {
             cond = function()
               return vim.fn.reg_recording() ~= ""
             end,
+            color = { fg = "#ff5555", gui = "bold" },
           },
+          {
+            function()
+              local names = {}
+              for _, c in ipairs(vim.lsp.get_clients({ bufnr = 0 })) do
+                table.insert(names, c.name)
+              end
+              return #names > 0 and ("  " .. table.concat(names, ",")) or ""
+            end,
+          },
+          "filetype",
         },
         lualine_y = {
           function()
@@ -64,7 +140,7 @@ return {
             return os.date("%a %d %b  %H:%M")
           end,
         },
-        lualine_z = { "location" },
+        lualine_z = { { "progress" }, { "location", separator = { right = "" }, left_padding = 2 } },
       }
       return opts
     end,
@@ -82,6 +158,7 @@ return {
     opts = {
       italic_comment = false,
       show_end_of_buffer = false,
+      transparent_bg = vim.g.transparent_bg ~= false, -- toggle with <leader>uB
       -- Yellow folders, and the comment / Python docstring colours from your VS Code settings
       overrides = function(c)
         return {
@@ -137,11 +214,20 @@ return {
       vim.api.nvim_create_autocmd("VimEnter", {
         group = group,
         callback = function()
+          -- `nvim <dir>`: cd into it and show the dashboard instead of a directory buffer/explorer
+          local name = vim.api.nvim_buf_get_name(0)
+          if name ~= "" and vim.fn.isdirectory(name) == 1 then
+            vim.cmd.cd(vim.fn.fnameescape(name))
+            local old = vim.api.nvim_get_current_buf()
+            vim.cmd.enew()
+            vim.api.nvim_buf_delete(old, { force = true })
+          end
           open_dashboard_if_empty(vim.api.nvim_get_current_buf())
         end,
       })
     end,
     opts = {
+      explorer = { replace_netrw = false }, -- never auto-open an explorer when starting on a directory (e.g. `E` in superfile)
       indent = { enabled = false }, -- replaced by the rainbow indent guides (indent-blankline) below
       picker = {
         icons = { files = { enabled = true } }, -- file/folder icons in every snacks picker and the explorer
@@ -193,6 +279,14 @@ return {
  ██║ ╚████║███████╗╚██████╔╝ ╚████╔╝ ██║██║ ╚═╝ ██║
  ╚═╝  ╚═══╝╚══════╝ ╚═════╝   ╚═══╝  ╚═╝╚═╝     ╚═╝]],
         },
+        -- Header, quick actions, recent files (this cwd), recent projects, startup time
+        sections = {
+          { section = "header" },
+          { section = "keys", gap = 1, padding = 1 },
+          { icon = " ", title = "Recent Files", section = "recent_files", cwd = true, indent = 2, padding = 1 },
+          { icon = " ", title = "Projects", section = "projects", indent = 2, padding = 1 },
+          { section = "startup" },
+        },
       },
     },
   },
@@ -205,7 +299,6 @@ return {
       scrollbar = { thumb = { blend = 25 } },
       exclude = {
         filetypes = {
-          ["neo-tree"] = true,
           snacks_dashboard = true,
           toggleterm = true,
           lazy = true,
@@ -223,6 +316,21 @@ return {
     "LazyVim/LazyVim",
     opts = { colorscheme = "dracula" },
     keys = {
+      {
+        "<leader>uB",
+        function()
+          vim.g.transparent_bg = vim.g.transparent_bg == false
+          require("dracula").setup({
+            italic_comment = false,
+            show_end_of_buffer = false,
+            transparent_bg = vim.g.transparent_bg,
+            overrides = require("lazy.core.config").plugins["dracula"].opts.overrides,
+          })
+          vim.cmd.colorscheme("dracula")
+          vim.notify("Transparent background: " .. (vim.g.transparent_bg and "on" or "off"))
+        end,
+        desc = "Toggle Transparent Background",
+      },
       {
         "<leader>uD",
         function()
@@ -357,30 +465,21 @@ return {
   },
 
   -- ─────────────────────────────────────────────────────────────────────────
-  -- incline.nvim — floating filename label on each split (helpful with splits)
+  -- real-icons.nvim — full-colour image file icons (Ghostty/Kitty; font icons elsewhere)
+  -- Needs ImageMagick (`magick`) for the SVG Material pack; `:RealIcons` shows status.
   -- ─────────────────────────────────────────────────────────────────────────
   {
-    "b0o/incline.nvim",
-    event = { "BufReadPost", "BufNewFile" },
+    "Mirsmog/real-icons.nvim",
+    cond = not vim.g.vscode,
+    lazy = false,
+    build = ":RealIcons install",
     opts = {
-      hide = { cursorline = false, focused_win = false, only_win = true },
-      highlight = {
-        groups = {
-          InclineNormal = { guibg = "#313244", guifg = "#cdd6f4" },
-          InclineNormalNC = { guibg = "#1e1e2e", guifg = "#6c7086" },
-        },
+      integrations = {
+        telescope = true,
+        snacks_picker = true,
+        bufferline = true,
+        lualine = true,
       },
-      render = function(props)
-        local filename = vim.fn.fnamemodify(vim.api.nvim_buf_get_name(props.buf), ":t")
-        local modified = vim.bo[props.buf].modified
-        local icon, color = require("nvim-web-devicons").get_icon_color(filename)
-        return {
-          { icon or "",  guifg = color },
-          { " " },
-          { filename,    gui = modified and "bold,italic" or "bold" },
-          { modified and " ●" or "", guifg = "#f38ba8" },
-        }
-      end,
     },
   },
 
@@ -473,6 +572,32 @@ return {
           or name:find("^conftest%.py$") ~= nil
           or name:find("tests?%.cs$") ~= nil
       end
+
+      -- Brighten every icon colour by blending it toward white so icons pop on dark/transparent backgrounds
+      local function lighten(hex, amount)
+        local r, g, b = hex:match("#(%x%x)(%x%x)(%x%x)")
+        if not r then
+          return hex
+        end
+        local function mix(v)
+          return math.floor(tonumber(v, 16) + (255 - tonumber(v, 16)) * amount)
+        end
+        return string.format("#%02x%02x%02x", mix(r), mix(g), mix(b))
+      end
+      local function brighten_icons()
+        if vim.o.background == "light" then
+          return
+        end
+        for _, icon in pairs(devicons.get_icons()) do
+          if icon.color then
+            icon.color = lighten(icon.color, 0.35)
+          end
+        end
+        if devicons.refresh then
+          devicons.refresh()
+        end
+      end
+      brighten_icons()
 
       local get_icon = devicons.get_icon
       devicons.get_icon = function(name, ext, o)

@@ -33,7 +33,8 @@ commands for the current filetype and buffer.
 | `c` | Code | LSP actions, imports, rename, symbol outline |
 | `d` | Debug | Breakpoints, stepping, variable inspection, REPL, Go test debugging |
 | `D` | Database | Database UI, add a connection, find a query buffer |
-| `e` | Explorer | Project file tree |
+| `e` | Explorer | Snacks explorer sidebar (project tree) |
+| `E` | Explorer (superfile) | superfile (`spf`) floating file manager — pick a file to open it in Neovim |
 | `f` | Files | Find in current file, project text search, file search, recent files |
 | `g` | Git | Lazygit, hunks, diffs, history, conflicts, push/pull |
 | `h` | Harpoon | Pin files and jump between them |
@@ -85,7 +86,8 @@ there before trying to run queries.
 | Find in current file | `Space f c` |
 | Project text search | `Space f g` or `Space //` |
 | Search word under cursor | `Space s w` |
-| File explorer | `Space e` |
+| File explorer (Snacks sidebar) | `Space e` |
+| File explorer (superfile float) | `Space E` |
 | Jump to any row in the explorer and open it (inside the explorer) | `Space j`, then press the label shown on that row |
 | Move several rows in the explorer | Use the relative numbers: `5j` / `12k`, then `Enter` or `l` |
 | Undo / redo | `u` / `Ctrl-r` |
@@ -202,7 +204,8 @@ files in sequence. Harpoon is better for a small set of files you revisit often.
 `Space t n` creates a named floating shell. `Space t P` switches between open
 sessions; `Space t N` renames the active session. The title bar shows the
 session name and its `Esc` / `Ctrl-q` controls.
-`jj` exits terminal mode only in Neovim's built-in `:terminal`; Lazygit and other
+`:terminal` opens in the current file's folder (falls back to the working directory for unnamed/special buffers;
+the window's own working directory is not changed). `jj` exits terminal mode only in Neovim's built-in `:terminal`; Lazygit and other
 plugin terminals receive `jj` as input.
 
 ## Use Copilot
@@ -332,7 +335,10 @@ Comments use your VS Code comment colour (`#00fffb`) and Python docstrings use
 `#93ffd8`; edit `overrides` for Dracula in `lua/plugins/ui.lua` to change them.
 
 Indent levels are tinted in alternating colours (like the VS Code indent-rainbow
-extension). File and folder icons are shown everywhere: neo-tree, the snacks explorer and pickers, Telescope, bufferline, the Harpoon menu (`Space h h`) and path completion. They use each language's own colour (nvim-web-devicons), folders are yellow, and test files (`*.test.*`, `*.spec.*`, `*_test.go`, `test_*.py`) get a green flask icon. File pickers
+extension). Dracula is transparent by default so your terminal background shows
+through; `Space u B` toggles transparency. The tab bar uses slanted, Dracula-coloured tabs (purple active tab on a dark strip), a `●` for modified files, LSP error/warning counts and
+an Explorer offset; the statusline has rounded ends, git diff, diagnostics, the
+active LSP and filetype. Icons are brightened (lightened ~35%) on dark themes. File icons are full-colour images from real-icons.nvim in Ghostty/Kitty (font icons elsewhere); run `:RealIcons` for status, `:RealIcons packs` to preview/switch packs (needs `magick`). File and folder icons are shown everywhere: the snacks explorer and pickers, Telescope, bufferline, the Harpoon menu (`Space h h`) and path completion. They use each language's own colour (nvim-web-devicons), folders are yellow, and test files (`*.test.*`, `*.spec.*`, `*_test.go`, `test_*.py`) get a green flask icon. File pickers
 (`Space Space`, `Space b`, `Space f g`) show relative line numbers in the results:
 press `Esc` for normal mode, type a count with `j` / `k` (for example `4j`), then
 `Enter`.
@@ -355,18 +361,35 @@ Press `Space` and pause: which-key shows available actions. The command picker i
 ## Use tmux
 
 Start or reattach the work session with `tmux new -A -s work`. The config lives
-at `~/.tmux.conf` and uses `Ctrl-Space` as its prefix.
+at `~/.tmux.conf` and uses `Ctrl-B` as its prefix. Splits, pane moves and resizes also have
+direct `Option` shortcuts (no prefix) that work while Neovim is running in the pane.
 
 | Action | Keys |
 | --- | --- |
-| Split left/right | `Prefix` then `|` |
-| Split top/bottom | `Prefix` then `-` |
-| Navigate panes | `Prefix` then `h/j/k/l` or `Alt-h/j/k/l` |
+| Split left/right | `Option-\` (or `Prefix` then `|` / `%`) |
+| Split top/bottom | `Option--` (or `Prefix` then `-` / `"`) |
+| Navigate panes | `Option-h/j/k/l` (or `Prefix` then `h/j/k/l`) |
+| Resize pane | `Option-Shift-H/J/K/L` (or `Prefix` then `H/J/K/L`) |
 | New window | `Prefix` then `c` |
 | Next / previous window | `Prefix` then `n` / `p` |
 | Rename window | `Prefix` then `,` |
 | Detach | `Prefix` then `d` |
 | Reload config | `Prefix` then `r` |
+| Workspace layout (files + shell, plus a `dev` window) | `Prefix` then `W` |
+| Jump to window N | `Prefix` then `1`-`9` |
+| Zoom / unzoom pane | `Prefix` then `z` |
+| Show pane numbers | `Prefix` then `q` |
+| Close pane / window | `Prefix` then `x` / `&` |
+| List sessions / windows | `Prefix` then `s` / `w` |
+| Enter copy mode (vi keys) | `Prefix` then `[` |
+| Select / copy to macOS clipboard (copy mode) | `v` / `y` (mouse drag also copies) |
+| Copy tmux buffer to clipboard | `Prefix` then `Ctrl-y` |
+
+`Prefix` is `Ctrl-B`. Mouse is on: click to focus panes and drag borders to
+resize. Option keys need Ghostty's `macos-option-as-alt`. The status bar at the
+bottom of tmux shows the session, a PREFIX badge, windows, pane count, folder and
+clock. Image file icons (real-icons.nvim) work inside tmux because
+`allow-passthrough` is on.
 
 Use Neovim's integrated terminal for short-lived commands and tmux for shells,
 servers, logs, or long-running processes that should survive closing Neovim.

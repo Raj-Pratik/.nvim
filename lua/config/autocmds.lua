@@ -41,11 +41,35 @@ local function find_main_window()
 	end
 end
 
+-- `:terminal` starts in the current file's directory. The window's cwd is switched only while the command runs
+-- (noautocmd, so root detection and explorers never see it) and restored right after; unnamed/special buffers
+-- keep the normal working directory.
+local function lcd_to_file_dir_for_command()
+	local file = vim.api.nvim_buf_get_name(0)
+	if vim.bo.buftype ~= "" or file == "" then
+		return
+	end
+	local dir, cwd = vim.fn.fnamemodify(file, ":p:h"), vim.fn.getcwd()
+	if vim.fn.isdirectory(dir) == 0 or dir == cwd then
+		return
+	end
+	local win = vim.api.nvim_get_current_win()
+	local restore = vim.fn.haslocaldir() == 1 and "lcd" or (vim.fn.haslocaldir(-1, 0) == 1 and "tcd" or "cd")
+	vim.cmd("noautocmd lcd " .. vim.fn.fnameescape(dir))
+	vim.schedule(function()
+		if vim.api.nvim_win_is_valid(win) then
+			vim.api.nvim_win_call(win, function()
+				vim.cmd("noautocmd " .. restore .. " " .. vim.fn.fnameescape(cwd))
+			end)
+		end
+	end)
+end
+
 vim.api.nvim_create_autocmd("CmdlineLeave", {
 	group = terminal_group,
 	pattern = ":",
 	callback = function()
-		if vim.v.event.abort or not vim.w.snacks_win then
+		if vim.v.event.abort then
 			return
 		end
 
@@ -54,10 +78,13 @@ vim.api.nvim_create_autocmd("CmdlineLeave", {
 			return
 		end
 
-		local win = find_main_window()
-		if win then
-			vim.api.nvim_set_current_win(win)
+		if vim.w.snacks_win then
+			local win = find_main_window()
+			if win then
+				vim.api.nvim_set_current_win(win)
+			end
 		end
+		lcd_to_file_dir_for_command()
 	end,
 })
 

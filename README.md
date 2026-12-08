@@ -22,7 +22,7 @@
 flowchart LR
     PROJECT[PROJECT] --> DISCOVER[DISCOVER]
     DISCOVER --> SEARCH[Telescope]
-    DISCOVER --> NAV[Harpoon / Neo-tree]
+    DISCOVER --> NAV[Harpoon / Snacks explorer]
     SEARCH --> EDIT[EDIT]
     NAV --> EDIT
     EDIT --> INTEL[Tree-sitter / LSP / Blink]
@@ -72,24 +72,12 @@ harpoon:list():select(1)
 
 ---
 
-### 03 / Neo-tree
+### 03 / Snacks explorer
 
-Neo-tree is the persistent filesystem view. It complements fuzzy search with a navigable directory hierarchy, live file updates, and Git state rendered beside project entries.
+The Snacks explorer is the only sidebar explorer (neo-tree was removed). It opens only on demand, so `nvim <dir>` (e.g. `E` in superfile) never opens an extra explorer.
 
-- Dotfiles, ignored files, and Git-ignored files remain visible for full workspace inspection.
-- The current buffer is revealed automatically, and opened directories stay expanded.
-- A libuv watcher refreshes the tree when files change outside Neovim; nvim-web-devicons supplies file glyphs.
-- `Space e` opens the Snacks explorer sidebar, which shows relative line numbers (`5j`, `12k`) and a `Space j` Flash jump that labels every row and opens the one you pick.
-
-**Lua excerpt · filesystem behavior**
-
-```lua
-filesystem = {
-  filtered_items = { visible = true, hide_dotfiles = false, hide_gitignored = false },
-  follow_current_file = { enabled = true, leave_dirs_open = true },
-  use_libuv_file_watcher = true,
-}
-```
+- `Space e` opens the sidebar, which shows relative line numbers (`5j`, `12k`) and a `Space j` Flash jump that labels every row and opens the one you pick.
+- `Space E` opens superfile in a floating window.
 
 ---
 

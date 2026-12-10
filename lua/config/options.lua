@@ -25,19 +25,8 @@ vim.opt.shiftwidth = 2
 -- Go uses real tabs; hide the ">" markers LazyVim's `list` shows for them
 vim.opt.listchars:append({ tab = "  " })
 
--- Keep the buffer clean: no error/warning markers (e.g. "cannot find module") and no inlay type hints by default.
--- Re-enable inlay hints on demand with <leader>uh.
--- Diagnostics are dropped at the source so no plugin (tabs, file tree, scrollbar) can show them.
-vim.diagnostic.enable(false)
-vim.lsp.handlers["textDocument/publishDiagnostics"] = function() end
-vim.lsp.handlers["textDocument/diagnostic"] = function() end
-vim.api.nvim_create_autocmd("DiagnosticChanged", {
-  callback = function(args)
-    if #vim.diagnostic.get(args.buf) > 0 then
-      vim.diagnostic.reset(nil, args.buf)
-    end
-  end,
-})
+-- Diagnostics stay enabled: they underline unresolved symbols (e.g. missing imports), and LSP code actions
+-- such as "Add import" rely on them. Inlay type hints stay off by default; toggle with <leader>uh.
 
 -- Silence the nvim-scrollbar v2 migration notice shown at startup
 vim.g.scrollbar_v2_notice = false

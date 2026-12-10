@@ -222,7 +222,11 @@ return {
   {
     "saghen/blink.cmp",
     opts = {
-      completion = { ghost_text = { enabled = false } },
+      completion = {
+        ghost_text = { enabled = false },
+        -- Don't preselect the first item, so <CR> after "(" / "{" inserts a newline instead of accepting a snippet
+        list = { selection = { preselect = false, auto_insert = false } },
+      },
     },
   },
 

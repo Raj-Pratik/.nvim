@@ -279,12 +279,11 @@ return {
  ██║ ╚████║███████╗╚██████╔╝ ╚████╔╝ ██║██║ ╚═╝ ██║
  ╚═╝  ╚═══╝╚══════╝ ╚═════╝   ╚═══╝  ╚═╝╚═╝     ╚═╝]],
         },
-        -- Header, quick actions, recent files (this cwd), recent projects, startup time
+        -- Header, quick actions, recent folders (projects), startup time
         sections = {
           { section = "header" },
           { section = "keys", gap = 1, padding = 1 },
-          { icon = " ", title = "Recent Files", section = "recent_files", cwd = true, indent = 2, padding = 1 },
-          { icon = " ", title = "Projects", section = "projects", indent = 2, padding = 1 },
+          { icon = " ", title = "Recent Folders", section = "projects", limit = 15, indent = 2, padding = 1 },
           { section = "startup" },
         },
       },

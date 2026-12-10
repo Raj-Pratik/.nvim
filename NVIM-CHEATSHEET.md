@@ -148,11 +148,11 @@ and pause to see the debugger actions in WhichKey.
 | Type definition | `gy` |
 | Hover docs | `K` |
 | Rename symbol | `Space c R` |
-| Code action | `Space c a` |
+| Quick fix / code action (like VS Code `Cmd-.`, e.g. add missing import) | `Space c q` or `Space c a` |
 | Back / forward | `Cmd-J` / `Cmd-K` or `Space n b` / `Space n f` |
 | Symbol outline | `Space c s` |
 | Diagnostics list / current buffer diagnostics | `Space X x` / `Space X X` |
-| Show / hide error and warning markers (off by default) | `Space u d` |
+| Show / hide error and warning markers (on by default; unresolved symbols are underlined) | `Space u d` |
 | Show / hide inline type hints (off by default) | `Space u h` |
 
 When a language server is attached, `gr` finds references to a symbol; project text search is a fallback when no language server is available. Check attached servers with `:LspInfo`.

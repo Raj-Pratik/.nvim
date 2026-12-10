@@ -3,6 +3,7 @@
 -- Add any additional keymaps here
 
 vim.keymap.set({ "i", "x" }, "jj", "<Esc>", { desc = "Return to Normal Mode" })
+vim.keymap.set({ "n", "x" }, "<leader>cq", vim.lsp.buf.code_action, { desc = "Quick Fix / Code Action" })
 vim.keymap.set({ "n", "x" }, "p", '"0p', { desc = "Paste Last Yank" })
 vim.keymap.set({ "n", "x" }, "P", '"0P', { desc = "Paste Last Yank Before" })
 vim.keymap.set({ "n", "i", "x" }, "<D-j>", "<Esc><C-o>", { desc = "Navigate Back" })
